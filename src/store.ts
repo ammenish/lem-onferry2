@@ -20,7 +20,7 @@ export const useStore = create<StoreState>((set) => ({
     phase: 'intro',
     activeWall: 'back',
     isRotating: false,
-    theme: 'dark',
+    theme: 'light',
     setPhase: (phase) => set({ phase }),
     setActiveWall: (wall) => set({ activeWall: wall }),
     setIsRotating: (rotating) => set({ isRotating: rotating }),

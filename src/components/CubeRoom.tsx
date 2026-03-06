@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useStore, WALL_ROTATIONS, WALL_INFO, ADJACENT_WALLS, type WallName } from '../store';
 import { SFX } from '../sounds';
@@ -27,6 +27,10 @@ export function CubeRoom() {
     const theme = useStore((s) => s.theme);
     const toggleTheme = useStore((s) => s.toggleTheme);
     const [hoveredFace, setHoveredFace] = useState<string | null>(null);
+
+    // Touch/swipe state
+    const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+    const touchScrolledRef = useRef(false);
 
     const { rx, ry } = WALL_ROTATIONS[activeWall];
     const wallInfo = WALL_INFO[activeWall];
@@ -78,6 +82,62 @@ export function CubeRoom() {
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [activeWall, navigateTo, setPhase]);
+
+    // Swipe navigation for mobile
+    useEffect(() => {
+        const SWIPE_THRESHOLD = 50;
+
+        const handleTouchStart = (e: TouchEvent) => {
+            const touch = e.touches[0];
+            touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+            touchScrolledRef.current = false;
+        };
+
+        const handleTouchMove = (_e: TouchEvent) => {
+            // If user is scrolling content vertically, mark it
+            if (touchStartRef.current) {
+                touchScrolledRef.current = true;
+            }
+        };
+
+        const handleTouchEnd = (e: TouchEvent) => {
+            if (!touchStartRef.current) return;
+            const touch = e.changedTouches[0];
+            const dx = touch.clientX - touchStartRef.current.x;
+            const dy = touch.clientY - touchStartRef.current.y;
+            const absDx = Math.abs(dx);
+            const absDy = Math.abs(dy);
+
+            touchStartRef.current = null;
+
+            // Need a clear directional swipe (not just a tap)
+            if (Math.max(absDx, absDy) < SWIPE_THRESHOLD) return;
+
+            const adjacents = ADJACENT_WALLS[activeWall];
+            let targetWall: WallName | undefined;
+
+            if (absDx > absDy) {
+                // Horizontal swipe — swipe LEFT means go RIGHT, swipe RIGHT means go LEFT
+                targetWall = dx < 0 ? adjacents.right : adjacents.left;
+            } else {
+                // Vertical swipe — swipe UP means go DOWN, swipe DOWN means go UP
+                targetWall = dy < 0 ? adjacents.up : adjacents.down;
+            }
+
+            if (targetWall) {
+                navigateTo(targetWall);
+            }
+        };
+
+        window.addEventListener('touchstart', handleTouchStart, { passive: true });
+        window.addEventListener('touchmove', handleTouchMove, { passive: true });
+        window.addEventListener('touchend', handleTouchEnd, { passive: true });
+        return () => {
+            window.removeEventListener('touchstart', handleTouchStart);
+            window.removeEventListener('touchmove', handleTouchMove);
+            window.removeEventListener('touchend', handleTouchEnd);
+        };
+    }, [activeWall, navigateTo]);
 
     const handleFaceClick = (faceClass: string) => {
         const targetWall = FACE_WALL_MAP[faceClass];
@@ -137,9 +197,14 @@ export function CubeRoom() {
                 {theme === 'dark' ? '☀' : '☾'}
             </button>
 
-            {/* Arrow key hint */}
+            {/* Arrow key hint (desktop) */}
             <div className="key-hint">
                 <span className="key-arrow">←↑↓→</span> navigate
+            </div>
+
+            {/* Swipe hint (mobile) */}
+            <div className="swipe-hint">
+                <span className="swipe-icon">👆</span> swipe to navigate
             </div>
 
             {/* Mini-map navigation */}

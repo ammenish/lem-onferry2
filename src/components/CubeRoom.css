@@ -157,7 +157,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    perspective: 800px;
+    perspective: 1100px;
     perspective-origin: center center;
 }
 
@@ -179,6 +179,12 @@
     background: var(--room-face-bg);
     border: 1px solid var(--room-face-border);
     transition: border-color 0.4s ease, box-shadow 0.4s ease;
+    touch-action: pan-y;
+}
+
+/* Active face allows scrolling */
+.room-face.active-face {
+    overflow: visible;
 }
 
 /* Dithered wall pattern */
@@ -206,6 +212,9 @@
     overflow-y: auto;
     overflow-x: hidden;
     padding: 2rem 1.5rem;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
 }
 
 /* ═══════════════════════════════════════
@@ -306,19 +315,45 @@
 }
 
 .room-left {
-    transform: rotateY(90deg) translateZ(calc(var(--room-size) / -2));
-}
-
-.room-right {
     transform: rotateY(-90deg) translateZ(calc(var(--room-size) / -2));
 }
 
+.room-right {
+    transform: rotateY(90deg) translateZ(calc(var(--room-size) / -2));
+}
+
 .room-ceiling {
-    transform: rotateX(-90deg) translateZ(calc(var(--room-size) / -2));
+    transform: rotateX(90deg) translateZ(calc(var(--room-size) / -2));
 }
 
 .room-floor {
-    transform: rotateX(90deg) translateZ(calc(var(--room-size) / -2));
+    transform: rotateX(-90deg) translateZ(calc(var(--room-size) / -2));
+}
+
+/* --- Swipe hint for mobile --- */
+.swipe-hint {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    font-family: var(--font-pixel);
+    font-size: 0.35rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    padding: 0.3rem 0.8rem;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    opacity: 0.6;
+    display: none;
+    white-space: nowrap;
+}
+
+.swipe-hint .swipe-icon {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-right: 0.3rem;
 }
 
 /* --- Responsive --- */
@@ -344,6 +379,10 @@
 
     .key-hint {
         display: none;
+    }
+
+    .swipe-hint {
+        display: block;
     }
 
     .theme-toggle-room {
